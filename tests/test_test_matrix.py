@@ -238,3 +238,56 @@ def test_without_a_free_threaded_list_no_t_cell_appears(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     assert _include(outputs) == [("ubuntu-latest", "3.15")]
     assert "::warning::" not in proc.stdout
+
+
+# The single-interpreter jobs (pipx/uv verification, notebooks) run one Python. They take 3.14
+# while a project still declares it, so they stay where they always ran; a project that has
+# dropped 3.14 gets its newest declared version instead, because a fixed "3.14" cannot install a
+# package whose requires-python excludes it.
+SINGLE_OUTPUT = "python-single-jobs"
+
+
+@pytest.mark.parametrize(
+    ("versions", "expected"),
+    [
+        (["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"], "3.14"),
+        (["3.14"], "3.14"),
+        (["3.15", "3.14"], "3.14"),
+        (["3.15"], "3.15"),
+        (["3.10", "3.11", "3.12", "3.13"], "3.13"),
+        (["3.15", "3.16"], "3.16"),
+    ],
+)
+def test_the_single_jobs_take_3_14_if_declared_else_the_newest(
+    tmp_path: Path, versions: list[str], expected: str
+) -> None:
+    outputs = _run_setup(tmp_path, versions=versions, os_list='["ubuntu-latest"]')
+
+    assert outputs[SINGLE_OUTPUT] == expected
+
+
+@pytest.mark.parametrize("job", ["pipx-uv", "notebooks"])
+def test_the_single_jobs_install_the_python_the_setup_job_chose(job: str) -> None:
+    jobs = cast("dict[str, Any]", _workflow()["jobs"])
+    expression = f"${{{{ needs.setup.outputs.{SINGLE_OUTPUT} }}}}"
+    setup_python = [
+        step
+        for step in jobs[job]["steps"]
+        if str(step.get("uses", "")).startswith("actions/setup-python@")
+    ]
+
+    assert jobs[job].get("needs") == "setup"
+    assert (
+        jobs["setup"]["outputs"][SINGLE_OUTPUT]
+        == f"${{{{ steps.metadata.outputs.{SINGLE_OUTPUT} }}}}"
+    )
+    assert [step["with"]["python-version"] for step in setup_python] == [expression]
+
+
+def test_the_notebooks_job_name_shows_the_chosen_python() -> None:
+    jobs = cast("dict[str, Any]", _workflow()["jobs"])
+
+    assert (
+        jobs["notebooks"]["name"]
+        == f"Execute notebooks (ubuntu, Python ${{{{ needs.setup.outputs.{SINGLE_OUTPUT} }}}})"
+    )

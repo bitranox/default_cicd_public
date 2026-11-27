@@ -65,6 +65,8 @@ The CI `setup` job builds the test matrix from the consumer's `pyproject.toml`:
   declared version, because GitHub's macOS runners are slow.
 - Free-threaded builds: `[tool.ci] free-threaded`, a list of `"X.Y"` versions that are also
   declared as classifiers. Each adds an `X.Yt` cell on every OS except macOS.
+- The jobs that run on one Python (pipx/uv verification, notebooks) use 3.14 when the classifiers
+  declare it, otherwise the newest declared version. The notebooks job's name shows which.
 
 ```toml
 [project]

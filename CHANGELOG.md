@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The pipx/uv verification and notebooks jobs no longer hard-code Python 3.14, which could not
+  install a project whose `requires-python` excludes 3.14. They use 3.14 when the classifiers
+  declare it and otherwise the newest declared version, chosen by the setup job
+  (`python-single-jobs` output); the notebooks job's name shows the version.
+
 ### Added
 - Free-threaded CI cells: `[tool.ci] free-threaded = ["3.15"]` in a consumer's `pyproject.toml`
   adds a `3.15t` test cell on every OS except macOS (which keeps only the newest regular version).
