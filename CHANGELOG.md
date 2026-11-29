@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scheduled run still resolves afresh to catch upstream breakage early.
 
 ### Changed
+- `astral-sh/setup-uv` moves from v10.3.3 to v10.4.0 (pinned by sha) in the CI and release
+  workflows. It knows the checksums of uv up to 0.13.9 and repairs cached Python directory
+  junctions on Windows runners; its new `require-checksums` input stays at its default (off).
 - The test job runs pytest across processes exactly when bmk's `make test` does: a new
   `Choose pytest workers` step passes `-n <workers> --dist loadgroup` when the project's configured
   pytest loads pytest-xdist and pytest-cov, with the count from `[tool.scripts.test] workers`
