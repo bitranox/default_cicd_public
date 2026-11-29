@@ -44,8 +44,8 @@ dev = [
     "bandit>=1.9.4",
     "pip-audit>=2.10.1",
     "import-linter>=2.15",
-    "pyyaml>=6.0.3",
-    "types-pyyaml>=6.0.12.20261113",
+    "pyyaml>=6.0.4",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [project.scripts]
