@@ -108,26 +108,20 @@ not its version, so a fixed pytest-xdist release turns parallel runs back on by 
 The `Choose pytest workers` step prints the runner's CPU model and count, because a cell's runtime
 depends on the machine GitHub assigns as much as on the code.
 
-## PyPI publishing (API token or Trusted Publisher)
+## PyPI publishing (Trusted Publisher only)
 
-The release workflow (`default_release_public.yml`) publishes with whichever auth is
-available, chosen automatically by its `Select PyPI auth method` step:
+The release workflow (`default_release_public.yml`) publishes only through an OIDC
+Trusted Publisher: the publish job has `id-token: write` and is pinned to the `pypi`
+environment. There is no API-token path, and the job fails before uploading anything when:
 
-- If the `PYPI_API_TOKEN` secret is set, it publishes with that API token.
-- If the secret is absent, it publishes via an OIDC Trusted Publisher (the job has
-  `id-token: write` and is pinned to the `pypi` environment).
+- a `PYPI_API_TOKEN` secret still exists, in the repository or in its `pypi` environment
+  (`Refuse a PyPI API token`): delete it;
+- PyPI does not accept this run's OIDC token (`Require a PyPI Trusted Publisher`), because no
+  Trusted Publisher matches. The error names the values to enter on PyPI (project > Settings >
+  Publishing, or a pending publisher for a project's first release): owner `<github-owner>`,
+  repository `<repo>`, workflow `default_release_public.yml`, environment `pypi`.
 
-This means a project keeps working on a token and can migrate to a Trusted Publisher
-with no workflow change:
-
-1. On PyPI, add a Trusted Publisher for the project: owner `<github-owner>`, repository
-   `<repo>`, workflow `default_release_public.yml`, environment `pypi`.
-2. Delete the `PYPI_API_TOKEN` secret from the GitHub repository.
-
-The next release then uses OIDC. If you ever see PyPI report that a Trusted Publisher
-is configured but the upload still used an API token, that means the `PYPI_API_TOKEN`
-secret is still present: delete it so the workflow switches to OIDC. To re-enable token
-publishing, just add the secret back.
+After adding the Trusted Publisher, re-run the failed workflow; nothing was uploaded.
 
 ## Development
 

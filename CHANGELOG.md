@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The PyPI release publishes only through a Trusted Publisher (OIDC).** The API-token path is
+  gone. `default_release_public.yml` now fails before uploading when a `PYPI_API_TOKEN` secret
+  still exists (repository or `pypi` environment), and when PyPI accepts no Trusted Publisher for
+  the run: a new step exchanges the run's OIDC token with PyPI first and, on refusal, names the
+  owner, repository, workflow and environment to enter on PyPI.
+
 ### Fixed
 - The pipx/uv verification and notebooks jobs no longer hard-code Python 3.14, which could not
   install a project whose `requires-python` excludes 3.14. They use 3.14 when the classifiers
