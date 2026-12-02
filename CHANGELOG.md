@@ -22,10 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Programming Language :: Python :: Free Threading :: <level>` classifier is.
 - Python 3.15 is a supported version: declared in the classifiers, so CI and `make test-all` run it.
 - `uv.lock` is committed, and `[tool.uv] exclude-newer` sets a cooldown that keeps releases younger
-  than it out of the lock. CI installs exactly the locked tree on push and pull request; the nightly
+  than it out of the lock. A CI run started by hand installs exactly the locked tree; the nightly
   scheduled run still resolves afresh to catch upstream breakage early.
 
 ### Changed
+- CI no longer runs on push or pull request. The local bmk gate (Linux, plus Windows on a Windows
+  VM when `[tool.ci].os` lists Windows) gates pushes and releases; GitHub CI is the nightly
+  scheduled canary and can be started by hand (`workflow_dispatch`, e.g.
+  `gh workflow run CI --ref <branch>`). CodeQL likewise keeps only its weekly schedule plus a
+  manual start. The release workflow is unchanged: a `v*` tag push still publishes.
+- `dependabot.yml` drops the `pip` ecosystem: bmk raises dependency floors and refreshes
+  `uv.lock` itself, and with no pull-request CI a Dependabot pip PR would arrive untested.
 - `astral-sh/setup-uv` moves from v10.3.3 to v10.4.0 (pinned by sha) in the CI and release
   workflows. It knows the checksums of uv up to 0.13.9 and repairs cached Python directory
   junctions on Windows runners; its new `require-checksums` input stays at its default (off).
@@ -42,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (on a slower GitHub runner) reached the 30-minute limit
   and were cancelled after their tests had already passed, so a green suite read as a failure.
   60 still ends a hung job hours before GitHub's six-hour default.
-- CI installs the project from its committed `uv.lock` on push and pull request: `uv export
+- A CI run started by hand installs the project from its committed `uv.lock`: `uv export
   --locked` writes the pinned tree with file hashes, uv installs it (verifying every hash), and the
   project itself goes in with `--no-deps`. `--locked` fails the run when `pyproject.toml` changed
   without a lock refresh. The nightly scheduled run keeps the unlocked resolve, still inside the
