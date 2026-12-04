@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`python-single-jobs` output); the notebooks job's name shows the version.
 
 ### Added
+- `[tool.ci] free-threaded-exclude-os = ["windows-*"]` leaves the free-threaded cells out on every
+  OS whose runner name matches one of the shell-style patterns, for a dependency that publishes no
+  free-threaded build on that OS (pywin32 has no free-threaded wheels, so a package needing it on
+  Windows cannot install there). The regular cells on that OS stay. A consumer without the key
+  keeps exactly its previous matrix. The setup job fails when the value is not a list of non-empty
+  strings, when a pattern matches no OS in `[tool.ci] os`, or when the key is set without a
+  `free-threaded` list.
 - Free-threaded CI cells: `[tool.ci] free-threaded = ["3.15"]` in a consumer's `pyproject.toml`
   adds a `3.15t` test cell on every OS except macOS (which keeps only the newest regular version).
   It is a `[tool.ci]` key and not a classifier because `3.15t` is no trove classifier and hatchling

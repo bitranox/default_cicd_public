@@ -3,9 +3,10 @@
 GitHub's macOS runners are slow, so a repository that lists `macos-latest` in `[tool.ci].os` gets
 one macOS test job (the newest Python from its classifiers) instead of one per version. ubuntu and
 windows keep the whole version list, plus an "X.Yt" cell for each version in `[tool.ci]
-free-threaded`. The matrix is computed by a Python script inside the
-workflow's `setup` job, so these tests run that exact script against a sample pyproject.toml and
-read what it writes to GITHUB_OUTPUT: a copy of the logic would pass while the workflow drifted.
+free-threaded` on every OS that `[tool.ci] free-threaded-exclude-os` does not match. The matrix
+is computed by a Python script inside the workflow's `setup` job, so these tests run that exact
+script against a sample pyproject.toml and read what it writes to GITHUB_OUTPUT: a copy of the
+logic would pass while the workflow drifted.
 """
 
 from __future__ import annotations
@@ -238,6 +239,87 @@ def test_without_a_free_threaded_list_no_t_cell_appears(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     assert _include(outputs) == [("ubuntu-latest", "3.15")]
     assert "::warning::" not in proc.stdout
+
+
+# [tool.ci] free-threaded-exclude-os drops the free-threaded cells on the OSes its patterns match,
+# for a dependency with no free-threaded build there (pywin32 publishes none for Windows). A
+# consumer that does not set the key must keep exactly the matrix it had before the key existed,
+# so that case is pinned byte for byte against the output the setup job wrote before the change.
+FT_TOOL_CI = f'os = {ALL_OS}\nfree-threaded = ["3.14", "3.15"]'
+MATRIX_BEFORE_THE_EXCLUDE_KEY = (
+    '[{"os": "ubuntu-latest", "python": "3.14"}, {"os": "ubuntu-latest", "python": "3.14t"}, '
+    '{"os": "ubuntu-latest", "python": "3.15"}, {"os": "ubuntu-latest", "python": "3.15t"}, '
+    '{"os": "windows-latest", "python": "3.14"}, {"os": "windows-latest", "python": "3.14t"}, '
+    '{"os": "windows-latest", "python": "3.15"}, {"os": "windows-latest", "python": "3.15t"}, '
+    '{"os": "macos-latest", "python": "3.15"}]'
+)
+
+
+def _run_free_threaded(
+    tmp_path: Path, tool_ci: str
+) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
+    return _run_setup_raw(
+        tmp_path, versions=["3.14", "3.15"], tool_ci=tool_ci, extra_classifiers=(FREE_THREADING,)
+    )
+
+
+def test_without_the_exclude_key_the_matrix_is_byte_identical_to_before(tmp_path: Path) -> None:
+    proc, outputs = _run_free_threaded(tmp_path, FT_TOOL_CI)
+
+    assert proc.returncode == 0, proc.stderr
+    assert outputs["matrix-include"] == MATRIX_BEFORE_THE_EXCLUDE_KEY
+
+
+def test_excluding_windows_removes_exactly_its_free_threaded_cells(tmp_path: Path) -> None:
+    (tmp_path / "with").mkdir()
+    (tmp_path / "without").mkdir()
+    _, without = _run_free_threaded(tmp_path / "without", FT_TOOL_CI)
+    proc, with_key = _run_free_threaded(
+        tmp_path / "with", FT_TOOL_CI + '\nfree-threaded-exclude-os = ["windows-*"]'
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert set(_include(without)) - set(_include(with_key)) == {
+        ("windows-latest", "3.14t"),
+        ("windows-latest", "3.15t"),
+    }
+    assert set(_include(with_key)) < set(_include(without))
+    assert ("windows-latest", "3.15") in _include(with_key)
+    assert ("ubuntu-latest", "3.15t") in _include(with_key)
+
+
+def test_an_exact_runner_name_is_a_pattern_too(tmp_path: Path) -> None:
+    proc, outputs = _run_free_threaded(
+        tmp_path, FT_TOOL_CI + '\nfree-threaded-exclude-os = ["ubuntu-latest", "windows-*"]'
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert [python for _, python in _include(outputs) if python.endswith("t")] == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    ['"windows-*"', "[1]", '[""]', '["Windows-*"]', '["linux-*"]'],
+    ids=["not-a-list", "not-a-string", "empty-pattern", "wrong-case", "matches-no-os"],
+)
+def test_an_invalid_exclude_value_fails_the_setup_job(tmp_path: Path, value: str) -> None:
+    proc, outputs = _run_free_threaded(
+        tmp_path, FT_TOOL_CI + f"\nfree-threaded-exclude-os = {value}"
+    )
+
+    assert proc.returncode != 0
+    assert "free-threaded-exclude-os" in proc.stdout + proc.stderr
+    assert "matrix-include" not in outputs
+
+
+def test_the_exclude_key_without_a_free_threaded_list_fails(tmp_path: Path) -> None:
+    proc, outputs = _run_free_threaded(
+        tmp_path, f'os = {ALL_OS}\nfree-threaded-exclude-os = ["windows-*"]'
+    )
+
+    assert proc.returncode != 0
+    assert "free-threaded-exclude-os" in proc.stdout + proc.stderr
+    assert "matrix-include" not in outputs
 
 
 # The single-interpreter jobs (pipx/uv verification, notebooks) run one Python. They take 3.14

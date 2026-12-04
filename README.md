@@ -65,6 +65,10 @@ The CI `setup` job builds the test matrix from the consumer's `pyproject.toml`:
   declared version, because GitHub's macOS runners are slow.
 - Free-threaded builds: `[tool.ci] free-threaded`, a list of `"X.Y"` versions that are also
   declared as classifiers. Each adds an `X.Yt` cell on every OS except macOS.
+- Free-threaded exclusions: `[tool.ci] free-threaded-exclude-os`, a list of shell-style patterns
+  (`fnmatch`, case-sensitive) matched against the runner names in `os`. The free-threaded cells are
+  left out on every OS a pattern matches; the regular cells stay. Without the key nothing is left
+  out.
 - The jobs that run on one Python (pipx/uv verification, notebooks) use 3.14 when the classifiers
   declare it, otherwise the newest declared version. The notebooks job's name shows which.
 
@@ -85,6 +89,20 @@ build a package with an unknown one. The version-less `Free Threading :: <level>
 what PyPI shows; the setup job warns when `free-threaded` is set without it. A free-threaded cell
 installs the dev dependencies like any other, so a dependency without a free-threaded build (or a
 source build that refuses one) has to be kept out of the dev install for that interpreter.
+
+When such a dependency is missing on one OS only, leave that OS's free-threaded cells out instead
+(here a dependency that publishes no free-threaded wheels for Windows):
+
+```toml
+[tool.ci]
+os = ["ubuntu-latest", "windows-latest", "macos-latest"]
+free-threaded = ["3.14", "3.15"]
+free-threaded-exclude-os = ["windows-*"]   # drops 3.14t and 3.15t on windows-latest only
+```
+
+The setup job fails when `free-threaded-exclude-os` is not a list of non-empty strings, when a
+pattern matches no OS in `os` (a typo would otherwise exclude nothing), or when the key is set
+without a `free-threaded` list.
 
 ## Parallel tests
 
