@@ -13,8 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still exists (repository or `pypi` environment), and when PyPI accepts no Trusted Publisher for
   the run: a new step exchanges the run's OIDC token with PyPI first and, on refusal, names the
   owner, repository, workflow and environment to enter on PyPI.
+- The nightly schedule run (the canary that resolves dependencies afresh instead of installing
+  `uv.lock`) now resolves with `--exclude-newer "2 days"`, in `Install dev deps` and in
+  pip-audit's `uv pip compile`. It used to resolve inside the project's own `[tool.uv]
+  exclude-newer` window, the same one the lock refresh and the deployed hosts use, so a breaking
+  release reached them before CI ever saw it. The CLI value overrides the project's window; its
+  `exclude-newer-package` exemptions still apply. Runs started by hand and pushes are unchanged.
 
 ### Fixed
+- The pip-audit step no longer imports `rtoml`, which nothing installs, so in a project without
+  it the step died at the import and `continue-on-error` hid that. It reads `pyproject.toml` with
+  `tomllib` (pip's vendored tomli on Python 3.10), as `Install dev deps` does.
 - The pipx/uv verification and notebooks jobs no longer hard-code Python 3.14, which could not
   install a project whose `requires-python` excludes 3.14. They use 3.14 when the classifiers
   declare it and otherwise the newest declared version, chosen by the setup job
