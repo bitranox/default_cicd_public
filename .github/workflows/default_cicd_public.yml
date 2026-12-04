@@ -483,7 +483,7 @@ jobs:
         shell: bash
         env:
           TEST_VERBOSE: "1"
-          # Write coverage SQLite database to local disk — network mounts
+          # Write coverage SQLite database to local disk - network mounts
           # and stale journal files cause "database is locked" errors.
           COVERAGE_FILE: "${{ runner.temp }}/.coverage"
           # From the environment, so a quote in a project's expression cannot end the word early.

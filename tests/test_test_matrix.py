@@ -297,18 +297,34 @@ def test_an_exact_runner_name_is_a_pattern_too(tmp_path: Path) -> None:
     assert [python for _, python in _include(outputs) if python.endswith("t")] == []
 
 
+# Each invalid value must be refused by ITS OWN guard. Every guard's message names the key, so a
+# check on the key alone passes when a later guard fires instead: with the type guard gone, a bare
+# string is iterated character by character and the empty pattern reaches the match check, and
+# both still fail - on "matches no OS". The expected text therefore names the guard's wording.
+TYPE_GUARD = "free-threaded-exclude-os: must be a list of OS name patterns"
+NO_FREE_THREADED_GUARD = "free-threaded-exclude-os is set, but free-threaded lists no version"
+
+
 @pytest.mark.parametrize(
-    "value",
-    ['"windows-*"', "[1]", '[""]', '["Windows-*"]', '["linux-*"]'],
+    ("value", "message"),
+    [
+        ('"windows-*"', TYPE_GUARD),
+        ("[1]", TYPE_GUARD),
+        ('[""]', TYPE_GUARD),
+        ('["Windows-*"]', "free-threaded-exclude-os: 'Windows-*' matches no OS in"),
+        ('["linux-*"]', "free-threaded-exclude-os: 'linux-*' matches no OS in"),
+    ],
     ids=["not-a-list", "not-a-string", "empty-pattern", "wrong-case", "matches-no-os"],
 )
-def test_an_invalid_exclude_value_fails_the_setup_job(tmp_path: Path, value: str) -> None:
+def test_an_invalid_exclude_value_fails_the_setup_job(
+    tmp_path: Path, value: str, message: str
+) -> None:
     proc, outputs = _run_free_threaded(
         tmp_path, FT_TOOL_CI + f"\nfree-threaded-exclude-os = {value}"
     )
 
     assert proc.returncode != 0
-    assert "free-threaded-exclude-os" in proc.stdout + proc.stderr
+    assert message in proc.stdout + proc.stderr
     assert "matrix-include" not in outputs
 
 
@@ -318,7 +334,7 @@ def test_the_exclude_key_without_a_free_threaded_list_fails(tmp_path: Path) -> N
     )
 
     assert proc.returncode != 0
-    assert "free-threaded-exclude-os" in proc.stdout + proc.stderr
+    assert NO_FREE_THREADED_GUARD in proc.stdout + proc.stderr
     assert "matrix-include" not in outputs
 
 
