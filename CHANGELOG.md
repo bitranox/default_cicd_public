@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `exclude-newer-package` exemptions still apply. Runs started by hand and pushes are unchanged.
 
 ### Fixed
+- The pipx/uv verification job installs with pipx 1.19.3 again. That release refuses a `PIPX_HOME`
+  on a path another account can change, and the Ubuntu runner's default `/opt/pipx` is shared, so
+  every `pipx install` stopped with "Cannot save pipx metadata ... Another account can change
+  /opt/pipx/venvs". The step now gives pipx its own `PIPX_HOME` and `PIPX_BIN_DIR` under
+  `$RUNNER_TEMP`, which the runner user owns.
 - The pip-audit step no longer imports `rtoml`, which nothing installs, so in a project without
   it the step died at the import and `continue-on-error` hid that. It reads `pyproject.toml` with
   `tomllib` (pip's vendored tomli on Python 3.10), as `Install dev deps` does.

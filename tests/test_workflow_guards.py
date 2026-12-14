@@ -53,6 +53,23 @@ def test_jobs_that_run_project_code_time_out_after_60_minutes(job: str) -> None:
     assert _jobs()[job].get("timeout-minutes") == 60
 
 
+def test_pipx_installs_into_directories_the_runner_user_owns() -> None:
+    # pipx 1.19.3+ refuses a PIPX_HOME on a path another account can change; the
+    # runner's default /opt/pipx is such a path, so the step must not use it.
+    step = next(s for s in _steps("pipx-uv") if s.get("name") == "pipx install from wheel")
+    code = _code_lines(str(step["run"]))
+    exports = [line.strip() for line in code if line.strip().startswith("export PIPX_")]
+    assert exports == [
+        'export PIPX_HOME="$RUNNER_TEMP/pipx-home"',
+        'export PIPX_BIN_DIR="$RUNNER_TEMP/pipx-bin"',
+    ]
+    install = next(i for i, line in enumerate(code) if "pipx install" in line)
+    assert all(
+        i < install for i, line in enumerate(code) if line.strip().startswith("export PIPX_")
+    )
+    assert not any("ensurepath" in line for line in code)
+
+
 @pytest.mark.parametrize("workflow", [CICD, RELEASE], ids=lambda p: p.name)
 def test_every_setup_uv_ref_is_the_reviewed_pin(workflow: Path) -> None:
     refs = re.findall(
