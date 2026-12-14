@@ -45,7 +45,7 @@ dev = [
     "pip-audit>=2.10.1",
     "import-linter>=2.15",
     "pyyaml>=6.0.4",
-    "types-pyyaml>=6.0.12.20261122",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [project.scripts]
