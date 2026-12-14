@@ -61,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   manual start. The release workflow is unchanged: a `v*` tag push still publishes.
 - `dependabot.yml` drops the `pip` ecosystem: bmk raises dependency floors and refreshes
   `uv.lock` itself, and with no pull-request CI a Dependabot pip PR would arrive untested.
+- `astral-sh/setup-uv` moves from v10.4.0 to v10.4.2 (pinned by sha) in the CI and release
+  workflows. It knows the checksums of uv up to 0.13.12, and `download-from-astral-mirror: false`
+  now also applies to the version manifest, not only to the uv archives.
 - `astral-sh/setup-uv` moves from v10.3.3 to v10.4.0 (pinned by sha) in the CI and release
   workflows. It knows the checksums of uv up to 0.13.9 and repairs cached Python directory
   junctions on Windows runners; its new `require-checksums` input stays at its default (off).

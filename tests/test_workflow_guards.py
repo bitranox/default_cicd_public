@@ -30,7 +30,7 @@ import yaml
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 CICD = WORKFLOWS / "default_cicd_public.yml"
 RELEASE = WORKFLOWS / "default_release_public.yml"
-SETUP_UV = "astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0"
+SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2"
 ASSERT_STEP = "Assert the matrix interpreter"
 
 
