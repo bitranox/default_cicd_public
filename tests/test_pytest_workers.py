@@ -49,14 +49,27 @@ def _step(name: str) -> dict[str, Any]:
 
 # pytest 9.2.0 builds Node.nodeid from a structured id and never reads _nodeid, which is where
 # pytest-xdist 3.8.0 writes an item's group (pytest-xdist issue #1386), so --dist loadgroup spreads
-# every xdist_group over all workers and the run stays green. Each sample project carries a
-# conftest that fixes which of the two behaviours its pytest has, so the step's check runs against
-# the real installed xdist source and the tests hold whichever pytest the dev extra resolved: bmk
-# raises the floor to the newest release, and an unpinned test reads that release's answer.
-_NODEID_IGNORES_RENAME = (
+# every xdist_group over all workers and the run stays green; pytest-xdist 3.9.0 no longer renames.
+# Each sample project carries a conftest that fixes both halves, whether its xdist renames and
+# whether its pytest reads the rename, so the tests hold whichever releases the dev extra resolved:
+# bmk raises the floors to the newest ones, and an unpinned test reads those releases' answer.
+# The conftest puts itself in place of xdist.remote, whose source the step searches for the rename.
+_XDIST_RENAMES = (
+    "import sys\n"
+    "import xdist\n"
+    "def _group(item, name):\n"
+    '    item._nodeid = f"{item.nodeid}@{name}"\n'
+    'xdist.remote = sys.modules["xdist.remote"] = sys.modules[__name__]\n'
+)
+_XDIST_LEAVES_NODEIDS = (
+    'import sys\nimport xdist\nxdist.remote = sys.modules["xdist.remote"] = sys.modules[__name__]\n'
+)
+_PYTEST_READS_STRUCTURED_IDS = (
     'from _pytest.nodes import Node\nNode.nodeid = property(lambda self: "structured-id")\n'
 )
-_NODEID_HONOURS_RENAME = (
+_NODEID_IGNORES_RENAME = _XDIST_RENAMES + _PYTEST_READS_STRUCTURED_IDS
+_NO_RENAME_TO_IGNORE = _XDIST_LEAVES_NODEIDS + _PYTEST_READS_STRUCTURED_IDS
+_NODEID_HONOURS_RENAME = _XDIST_RENAMES + (
     "from _pytest.nodes import Node\n"
     "_structured = Node.nodeid\n"
     "Node.nodeid = property(\n"
@@ -156,6 +169,12 @@ def test_a_pytest_that_drops_xdist_group_marks_stays_serial(tmp_path: Path) -> N
     assert out["args"] == ""
     assert "pytest runs serial" in result.stdout
     assert "#1386" in result.stdout
+
+
+def test_an_xdist_that_no_longer_renames_runs_in_parallel(tmp_path: Path) -> None:
+    result, out = _run(tmp_path, PROJECT, conftest=_NO_RENAME_TO_IGNORE)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert out["args"] == "-n auto --dist loadgroup"
 
 
 def test_a_pytest_that_drops_xdist_group_marks_overrides_a_projects_own_n(tmp_path: Path) -> None:

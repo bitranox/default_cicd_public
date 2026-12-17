@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `exclude-newer-package` exemptions still apply. Runs started by hand and pushes are unchanged.
 
 ### Fixed
+- The worker-choice tests hold with pytest-xdist 3.9.0, which no longer renames a test's id for its
+  `xdist_group`: the sample projects now fix that half too, instead of reading whichever xdist the
+  dev extra resolved. The workflow step itself was right and runs those suites in parallel again.
 - The pipx/uv verification job installs with pipx 1.19.3 again. That release refuses a `PIPX_HOME`
   on a path another account can change, and the Ubuntu runner's default `/opt/pipx` is shared, so
   every `pipx install` stopped with "Cannot save pipx metadata ... Another account can change
