@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exclude-newer` window, the same one the lock refresh and the deployed hosts use, so a breaking
   release reached them before CI ever saw it. The CLI value overrides the project's window; its
   `exclude-newer-package` exemptions still apply. Runs started by hand and pushes are unchanged.
+- `codecov/codecov-action` moves from v7.1.1 to v7.2.0 (pinned by sha) in the CI workflow. Uploads
+  now tell Codecov the name and version of the action that made them.
 
 ### Fixed
 - The worker-choice tests hold with pytest-xdist 3.9.0, which no longer renames a test's id for its
