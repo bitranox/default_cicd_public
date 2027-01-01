@@ -38,14 +38,15 @@ os = ["ubuntu-latest", "windows-latest", "macos-latest"]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "pytest-xdist>=3.8.0",
-    "ruff>=0.17.6",
+    "pytest-xdist>=3.9.0",
+    "ruff>=0.17.8",
     "pyright>=1.1.414",
     "bandit>=1.9.4",
     "pip-audit>=2.10.1",
     "import-linter>=2.15",
-    "pyyaml>=6.0.4",
-    "types-pyyaml>=6.0.12.20261206",
+    # 6.0.5 keeps only the last << merge key of a mapping, with no error (yaml/pyyaml issue 1049).
+    "pyyaml>=6.0.4,!=6.0.5",
+    "types-pyyaml>=6.0.12.20261223",
 ]
 
 [project.scripts]
